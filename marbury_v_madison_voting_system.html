@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Marbury v. Madison — Full Jury Voting & Scoring System</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#7c3aed; --glass: rgba(255,255,255,0.04);
+      --glass-2: rgba(255,255,255,0.02);
+      --success:#22c55e; --danger:#ef4444; --card-radius:14px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071026 0%, #051028 100%);color:#e6eef8}
+    .container{max-width:1200px;margin:36px auto;padding:24px}
+
+    header{display:flex;gap:18px;align-items:center;justify-content:space-between}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#4c1d95);display:flex;align-items:center;justify-content:center;font-weight:700}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted)}
+
+    .topcards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:16px;border-radius:var(--card-radius);backdrop-filter: blur(6px);box-shadow:0 6px 18px rgba(2,6,23,0.6);}
+    .card h3{margin:0;font-size:13px;color:var(--muted)}
+    .big{font-size:28px;font-weight:700;margin-top:8px}
+
+    main{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-top:18px}
+    .panel{background:var(--card);padding:16px;border-radius:12px}
+
+    .rounds{display:flex;flex-direction:column;gap:12px}
+    .round{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;border-radius:10px;background:linear-gradient(180deg,var(--glass),var(--glass-2));align-items:start}
+    .round h4{margin:0;font-size:14px}
+    .team{background:transparent;padding:8px;border-radius:8px}
+    label{display:block;font-size:12px;color:var(--muted);margin-top:6px}
+    select,input[type=number]{width:100%;padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+
+    .row{display:flex;gap:8px;align-items:center}
+    .muted{color:var(--muted);font-size:13px}
+    .small{font-size:12px;color:var(--muted)}
+
+    .summary-list{display:flex;flex-direction:column;gap:10px}
+    .quickfacts{margin-top:14px;padding:12px;border-radius:10px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));}
+
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+
+    button.btn{background:var(--accent);color:white;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+
+    .round-result{display:flex;gap:8px;align-items:center;margin-top:8px}
+    .chip{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.03);font-weight:600}
+
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.02)}
+
+    @media (max-width:900px){main{grid-template-columns:1fr} .topcards{grid-template-columns:1fr} .round{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">MvM</div>
+        <div>
+          <h1>Marbury v. Madison — Full Jury Voting & Scoring System</h1>
+          <p class="lead">Live round results, deductions, and total scoring</p>
+        </div>
+      </div>
+      <div>
+        <div class="small">Total Points Overview</div>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <div class="chip" id="topSummaryA">Marbury Points: <strong id="topA">0</strong></div>
+          <div class="chip" id="topSummaryB">Madison Points: <strong id="topB">0</strong></div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel">
+        <h2 style="margin-top:0">Rounds & Scoring</h2>
+        <div class="rounds" id="roundsContainer"></div>
+      </section>
+
+      <aside class="panel">
+        <h3>Quick Facts — Marbury v. Madison</h3>
+        <div class="quickfacts">
+          <ul style="margin:8px 0 0 16px;padding:0;color:var(--muted)">
+            <li><strong>Year:</strong> 1803</li>
+            <li><strong>Chief Justice:</strong> John Marshall</li>
+            <li><strong>Main outcome:</strong> Established <em>judicial review</em></li>
+            <li><strong>Significance:</strong> Empowered the judiciary to nullify unconstitutional laws.</li>
+          </ul>
+        </div>
+
+        <h3 style="margin-top:14px">Round Results</h3>
+        <div id="roundResults" class="summary-list"></div>
+      </aside>
+    </main>
+
+    <footer>
+      Built for classroom mock trials • Includes scoring dropdowns and point deductions
+    </footer>
+  </div>
+
+  <script>
+    const roundsData = [
+      {id:1, name:'Round 1 — Opening Statements', topic:''},
+      {id:2, name:'Round 2 — How was Marbury’s commission issued?', topic:''},
+      {id:3, name:'Round 3 — Did Marbury have a right to his commission?', topic:''},
+      {id:4, name:'Round 4 — If he had a right, did the law provide a remedy?', topic:''},
+      {id:5, name:'Round 5 — Could the Supreme Court issue a writ of mandamus?', topic:''},
+      {id:6, name:'Round 6 — Closing Statements', topic:''}
+    ];
+
+    function createDropdown(options, id){
+      const select = document.createElement('select');
+      select.id = id;
+      options.forEach(o=>{
+        const opt=document.createElement('option'); opt.value=o; opt.textContent=o; select.appendChild(opt);
+      });
+      return select;
+    }
+
+    function createRoundCard(r){
+      const div=document.createElement('div'); div.className='round'; div.id='round-'+r.id;
+      const left=document.createElement('div'); const right=document.createElement('div');
+      left.innerHTML=`<h4>${r.name}</h4><div class='small muted'>Marbury</div>`;
+      right.innerHTML=`<h4>${r.name}</h4><div class='small muted'>Madison</div>`;
+
+      const categories=['Opening/Closing (0–20)','Body (0–80)','Rules (0–10)','Deductions (0–5)'];
+      const dropdownValues=[Array.from({length:21},(_,i)=>i),Array.from({length:81},(_,i)=>i),Array.from({length:11},(_,i)=>i),Array.from({length:6},(_,i)=>i)];
+
+      const contentA=document.createElement('div'); const contentB=document.createElement('div');
+      categories.forEach((cat,i)=>{
+        const labelA=document.createElement('label'); labelA.textContent=cat;
+        const selA=createDropdown(dropdownValues[i],`A-${cat}-${r.id}`);
+        selA.onchange=()=>calcRound(r.id);
+        labelA.appendChild(selA); contentA.appendChild(labelA);
+
+        const labelB=document.createElement('label'); labelB.textContent=cat;
+        const selB=createDropdown(dropdownValues[i],`B-${cat}-${r.id}`);
+        selB.onchange=()=>calcRound(r.id);
+        labelB.appendChild(selB); contentB.appendChild(labelB);
+      });
+
+      left.appendChild(contentA); right.appendChild(contentB);
+      div.appendChild(left); div.appendChild(right);
+      const res=document.createElement('div'); res.className='round-result'; res.id=`result-${r.id}`; div.appendChild(res);
+      return div;
+    }
+
+    function init(){
+      const c=document.getElementById('roundsContainer');
+      roundsData.forEach(r=>c.appendChild(createRoundCard(r)));
+    }
+
+    function val(id){return Number(document.getElementById(id)?.value||0);}
+
+    function calcRound(id){
+      const totalA=val(`A-Opening/Closing (0–20)-${id}`)+val(`A-Body (0–80)-${id}`)+val(`A-Rules (0–10)-${id}`)-val(`A-Deductions (0–5)-${id}`);
+      const totalB=val(`B-Opening/Closing (0–20)-${id}`)+val(`B-Body (0–80)-${id}`)+val(`B-Rules (0–10)-${id}`)-val(`B-Deductions (0–5)-${id}`);
+      let winner='Tie', pointsA=0, pointsB=0;
+      if(totalA>totalB){winner='Marbury';pointsA=110;} else if(totalB>totalA){winner='Madison';pointsB=110;}
+      const res=document.getElementById(`result-${id}`);
+      res.innerHTML=`<div class='small'>Scores — Marbury: <strong>${totalA}</strong> | Madison: <strong>${totalB}</strong> | Winner: <strong>${winner}</strong></div>`;
+      document.getElementById('round-'+id).dataset.a=pointsA; document.getElementById('round-'+id).dataset.b=pointsB;
+      updateTotals();
+    }
+
+    function updateTotals(){
+      let totalA=0,totalB=0; roundsData.forEach(r=>{const el=document.getElementById('round-'+r.id); totalA+=Number(el.dataset.a||0); totalB+=Number(el.dataset.b||0);});
+      document.getElementById('topA').textContent=totalA; document.getElementById('topB').textContent=totalB;
+      const res=document.getElementById('roundResults'); res.innerHTML='';
+      roundsData.forEach(r=>{
+        const el=document.getElementById('round-'+r.id);
+        const a=Number(el.dataset.a||0),b=Number(el.dataset.b||0);
+        const winner=a? 'Marbury' : b? 'Madison':'—';
+        res.innerHTML+=`<div class='small'>${r.name}: <strong>${winner}</strong></div>`;
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
